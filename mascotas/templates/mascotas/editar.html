@@ -3,7 +3,7 @@
 
 {% block contenido %}
 <div class="card mx-auto" style="max-width: 600px;">
-    <div class="card-header bg-warning"><h4 class="mb-0">✏️ Editar mascota: {{ mascota.nombre }}</h4></div>
+    <div class="card-header bg-calido"><h4 class="mb-0">✏️ Editar mascota: {{ mascota.nombre }}</h4></div>
     <div class="card-body">
         <form method="POST" novalidate>
             {% csrf_token %}
@@ -16,7 +16,7 @@
                     {% endfor %}
                 </div>
             {% endfor %}
-            <button type="submit" class="btn btn-warning">Guardar cambios</button>
+            <button type="submit" class="btn btn-calido">Guardar cambios</button>
             <a href="{% url 'listar_mascotas' %}" class="btn btn-secondary">Cancelar</a>
         </form>
     </div>
