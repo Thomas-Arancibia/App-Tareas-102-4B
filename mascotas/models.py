@@ -1,6 +1,10 @@
+from datetime import timedelta
+
 from decimal import Decimal
+from django.contrib.auth.models import User
 from django.core.validators import MinLengthValidator, MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Mascota(models.Model):
@@ -34,3 +38,28 @@ class Mascota(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class SesionUsuario(models.Model):
+    """Registra las sesiones web para poder administrarlas y revocarlas.
+
+    Se asocia al usuario y guarda los tokens JWT generados para esa sesión,
+    de modo que podamos controlarlos (por ejemplo, revocarlos al cerrar sesión).
+    """
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sesiones')
+    clave_sesion = models.CharField(max_length=40, unique=True, help_text='Clave de la sesión de Django')
+    token_acceso = models.TextField(blank=True, help_text='Access Token JWT de la sesión')
+    token_refresco = models.TextField(blank=True, help_text='Refresh Token JWT de la sesión')
+    fecha_inicio = models.DateTimeField(auto_now_add=True)
+    fecha_expiracion = models.DateTimeField()
+    activa = models.BooleanField(default=True, help_text='False si la sesión fue cerrada o revocada')
+
+    def __str__(self):
+        return f'{self.usuario.username} - {self.clave_sesion[:8]}'
+
+    def esta_vigente(self):
+        return self.activa and self.fecha_expiracion > timezone.now()
+
+    @staticmethod
+    def duracion_por_defecto():
+        return timezone.now() + timedelta(days=7)
