@@ -1,24 +1,22 @@
 {
   "info": {
     "name": "Veterinaria Patitas - API JWT",
-    "description": "Colección de pruebas de la API REST con autenticación JWT (Access y Refresh Token).",
+    "description": "Pruebas de la API REST con autenticación JWT (Access y Refresh Token). Ejecutar en orden.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "base_url", "value": "http://127.0.0.1:8000" },
     { "key": "access_token", "value": "" },
-    { "key": "refresh_token", "value": "" }
+    { "key": "refresh_token", "value": "" },
+    { "key": "mascota_id", "value": "" }
   ],
   "item": [
     {
-      "name": "Login (obtener tokens)",
+      "name": "1. Login (obtener Access y Refresh Token) - 200",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
-        },
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}" },
         "url": "{{base_url}}/api/login/"
       },
       "event": [
@@ -26,7 +24,9 @@
           "listen": "test",
           "script": {
             "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
               "const d = pm.response.json();",
+              "pm.test('Entrega access y refresh', () => { pm.expect(d.access).to.be.a('string'); pm.expect(d.refresh).to.be.a('string'); });",
               "pm.collectionVariables.set('access_token', d.access);",
               "pm.collectionVariables.set('refresh_token', d.refresh);"
             ]
@@ -35,46 +35,80 @@
       ]
     },
     {
-      "name": "Renovar Access Token",
+      "name": "2. Login con clave incorrecta - 401",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
-        },
-        "url": "{{base_url}}/api/token/refresh/"
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"mala\"\n}" },
+        "url": "{{base_url}}/api/login/"
       },
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "const d = pm.response.json();",
-              "pm.collectionVariables.set('access_token', d.access);"
+              "pm.test('Status 401', () => pm.response.to.have.status(401));"
             ]
           }
         }
       ]
     },
     {
-      "name": "Listar mascotas (GET)",
+      "name": "3. GET listar mascotas (con Access Token) - 200",
       "request": {
         "method": "GET",
         "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
         "url": "{{base_url}}/api/mascotas/"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Detalle mascota (GET por id)",
+      "name": "4. GET listar sin token - 401",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
-        "url": "{{base_url}}/api/mascotas/1/"
-      }
+        "url": "{{base_url}}/api/mascotas/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Crear mascota (POST)",
+      "name": "5. GET con token inválido - 401",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer token.falso.123" }],
+        "url": "{{base_url}}/api/mascotas/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. POST crear mascota - 201",
       "request": {
         "method": "POST",
         "header": [
@@ -83,13 +117,69 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Firulais\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Poodle\",\n  \"edad\": 3,\n  \"peso\": 8.5,\n  \"nombre_dueno\": \"Juan Pérez\",\n  \"telefono_dueno\": \"912345678\",\n  \"observaciones\": \"Vacunas al día\"\n}"
+          "raw": "{\n  \"nombre\": \"Firulais\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Poodle\",\n  \"edad\": 3,\n  \"peso\": \"8.5\",\n  \"nombre_dueno\": \"Juan Pérez\",\n  \"telefono_dueno\": \"912345678\",\n  \"observaciones\": \"Vacunas al día\"\n}"
         },
         "url": "{{base_url}}/api/mascotas/"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('mascota_id', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Actualizar mascota (PUT)",
+      "name": "7. POST con datos inválidos - 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"A\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Poodle\",\n  \"edad\": 99,\n  \"peso\": \"8.5\",\n  \"nombre_dueno\": \"Juan Pérez\",\n  \"telefono_dueno\": \"abc\"\n}"
+        },
+        "url": "{{base_url}}/api/mascotas/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('Informa errores por campo', () => { const d = pm.response.json(); pm.expect(d).to.have.property('nombre'); pm.expect(d).to.have.property('edad'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. GET detalle por ID - 200",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/api/mascotas/{{mascota_id}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Es la mascota creada', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('mascota_id'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. PUT actualizar mascota - 200",
       "request": {
         "method": "PUT",
         "header": [
@@ -98,25 +188,102 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Firu\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Poodle\",\n  \"edad\": 4,\n  \"peso\": 8.5,\n  \"nombre_dueno\": \"Juan Pérez\",\n  \"telefono_dueno\": \"912345678\",\n  \"observaciones\": \"Vacunas al día\"\n}"
+          "raw": "{\n  \"nombre\": \"Firu\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Poodle\",\n  \"edad\": 4,\n  \"peso\": \"8.5\",\n  \"nombre_dueno\": \"Juan Pérez\",\n  \"telefono_dueno\": \"912345678\",\n  \"observaciones\": \"Vacunas al día\"\n}"
         },
-        "url": "{{base_url}}/api/mascotas/1/"
-      }
+        "url": "{{base_url}}/api/mascotas/{{mascota_id}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Nombre actualizado', () => pm.expect(pm.response.json().nombre).to.eql('Firu'));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Eliminar mascota (DELETE)",
+      "name": "10. PUT con datos inválidos - 400",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Firu\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Poodle\",\n  \"edad\": 4,\n  \"peso\": \"0\",\n  \"nombre_dueno\": \"Juan Pérez\",\n  \"telefono_dueno\": \"912345678\"\n}"
+        },
+        "url": "{{base_url}}/api/mascotas/{{mascota_id}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Renovar Access Token con Refresh Token - 200",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}" },
+        "url": "{{base_url}}/api/token/refresh/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('access_token', pm.response.json().access);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. DELETE eliminar mascota - 204",
       "request": {
         "method": "DELETE",
         "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
-        "url": "{{base_url}}/api/mascotas/1/"
-      }
+        "url": "{{base_url}}/api/mascotas/{{mascota_id}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "GET sin token (debe dar 401)",
+      "name": "13. GET ID inexistente - 404",
       "request": {
         "method": "GET",
-        "url": "{{base_url}}/api/mascotas/"
-      }
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/api/mascotas/{{mascota_id}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
